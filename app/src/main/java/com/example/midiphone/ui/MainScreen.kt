@@ -27,6 +27,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.example.midiphone.detection.DistanceCalculator
 import com.example.midiphone.detection.HandDetector
+import com.example.midiphone.midi.MidiController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
 import java.util.concurrent.Executors
@@ -79,9 +80,11 @@ private fun CameraScreen() {
 
     val distanceCalculator = remember { DistanceCalculator() }
     val handDetector = remember { HandDetector(context) }
+    val midiController = remember { MidiController() }
 
     DisposableEffect(Unit) {
         onDispose {
+            midiController.allNotesOff()
             handDetector.close()
         }
     }
@@ -120,6 +123,10 @@ private fun CameraScreen() {
                             currentSpread = spread
                             midiValue = value
                             handDetected = detected
+                            midiController.onNoteChange(
+                                note = if (detected) value else null,
+                                handDetected = detected
+                            )
                         }
                         imageProxy.close()
                     }
