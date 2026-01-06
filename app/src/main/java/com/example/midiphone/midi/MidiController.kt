@@ -1,14 +1,22 @@
 package com.example.midiphone.midi
 
-class MidiController {
+import android.content.Context
+import android.util.Log
+
+class MidiController(context: Context) {
+
+    private val TAG = "MidiController"
 
     companion object {
         private const val VELOCITY = 100
-        private const val NUM_CHANNELS = 16
+        private const val CHANNEL = 0
         private const val NOTE_ON = 0x90
         private const val NOTE_OFF = 0x80
+        private const val CONTROL_CHANGE = 0xB0
+        private const val CC_NUMBER = 1  // Modulation wheel
     }
 
+    private val usbMidiSender = UsbMidiSender(context)
     private var activeNote: Int? = null
 
     fun onNoteChange(note: Int?, handDetected: Boolean) {
@@ -40,25 +48,43 @@ class MidiController {
         activeNote = null
     }
 
+    fun close() {
+        allNotesOff()
+        usbMidiSender.close()
+    }
+
+    fun isConnected(): Boolean = usbMidiSender.isConnected()
+
+    fun sendCC(value: Int) {
+        val ccValue = value.coerceIn(0, 127)
+        val message = byteArrayOf(
+            (CONTROL_CHANGE or CHANNEL).toByte(),
+            CC_NUMBER.toByte(),
+            ccValue.toByte()
+        )
+        Log.d(TAG, "Sending CC: value=$ccValue, connected=${usbMidiSender.isConnected()}")
+        usbMidiSender.send(message)
+    }
+
     private fun sendNoteOn(note: Int) {
-        for (channel in 0 until NUM_CHANNELS) {
-            val message = buildNoteMessage(NOTE_ON, channel, note, VELOCITY)
-            MidiOutputService.getInstance()?.sendMidiData(message)
-        }
+        val midiNote = note.coerceIn(0, 127)
+        val message = byteArrayOf(
+            (NOTE_ON or CHANNEL).toByte(),
+            midiNote.toByte(),
+            VELOCITY.toByte()
+        )
+        Log.d(TAG, "Sending Note ON: note=$midiNote, connected=${usbMidiSender.isConnected()}")
+        usbMidiSender.send(message)
     }
 
     private fun sendNoteOff(note: Int) {
-        for (channel in 0 until NUM_CHANNELS) {
-            val message = buildNoteMessage(NOTE_OFF, channel, note, 0)
-            MidiOutputService.getInstance()?.sendMidiData(message)
-        }
-    }
-
-    private fun buildNoteMessage(status: Int, channel: Int, note: Int, velocity: Int): ByteArray {
-        return byteArrayOf(
-            (status or channel).toByte(),
-            note.toByte(),
-            velocity.toByte()
+        val midiNote = note.coerceIn(0, 127)
+        val message = byteArrayOf(
+            (NOTE_OFF or CHANNEL).toByte(),
+            midiNote.toByte(),
+            0.toByte()
         )
+        Log.d(TAG, "Sending Note OFF: note=$midiNote")
+        usbMidiSender.send(message)
     }
 }
