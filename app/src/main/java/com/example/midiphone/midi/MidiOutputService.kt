@@ -15,7 +15,7 @@ class MidiOutputService : MidiDeviceService() {
     override fun onDeviceStatusChanged(status: MidiDeviceStatus?) {
         super.onDeviceStatusChanged(status)
         status?.let {
-            if (it.isOutputPortOpen(0)) {
+            if (it.getOutputPortOpenCount(0) > 0) {
                 deviceInfo?.ports?.find { port -> port.portNumber == 0 }?.let {
                     // Output port opened by external app
                 }
@@ -24,7 +24,7 @@ class MidiOutputService : MidiDeviceService() {
     }
 
     fun sendMidiData(data: ByteArray, offset: Int = 0, count: Int = data.size, timestamp: Long = 0L) {
-        outputPortReceivers?.get(0)?.forEach { receiver ->
+        outputPortReceivers?.getOrNull(0)?.let { receiver ->
             try {
                 receiver.send(data, offset, count, timestamp)
             } catch (e: Exception) {

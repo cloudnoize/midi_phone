@@ -80,11 +80,11 @@ private fun CameraScreen() {
 
     val distanceCalculator = remember { DistanceCalculator() }
     val handDetector = remember { HandDetector(context) }
-    val midiController = remember { MidiController() }
+    val midiController = remember { MidiController(context) }
 
     DisposableEffect(Unit) {
         onDispose {
-            midiController.allNotesOff()
+            midiController.close()
             handDetector.close()
         }
     }
@@ -127,6 +127,10 @@ private fun CameraScreen() {
                                 note = if (detected) value else null,
                                 handDetected = detected
                             )
+                            // Also send CC for easier debugging
+                            if (detected) {
+                                midiController.sendCC(value)
+                            }
                         }
                         imageProxy.close()
                     }
